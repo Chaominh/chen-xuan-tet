@@ -1,0 +1,2099 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Chén Xuân — Tết Drinking Game</title>
+  <style>
+    /* =========================================================
+       1. DESIGN TOKENS & RESET
+       ========================================================= */
+    :root {
+      --red-950: #2b0202;
+      --red-900: #4a0404;
+      --red-800: #630a0a;
+      --red-700: #7f1d1d;
+      --red-600: #991b1b;
+      --gold-100: #fef6e4;
+      --gold-200: #f5d08a;
+      --gold-300: #d4af37;
+      --gold-400: #b58922;
+      --cream: #fcf7ee;
+      --text-dark: #3b0707;
+      --glass-bg: rgba(54, 4, 4, 0.78);
+      --glass-border: rgba(245, 208, 138, 0.32);
+      --font-serif: Georgia, "Times New Roman", serif;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      color: var(--cream);
+      background: radial-gradient(circle at top center, var(--red-700) 0%, var(--red-900) 58%, var(--red-950) 100%);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      padding: 0;
+      touch-action: manipulation;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* =========================================================
+       2. NON-INTERACTIVE BACKGROUND LAYER (STRICT z-index: 0)
+       ========================================================= */
+    #petals-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* =========================================================
+       3. MAIN APP SHELL (STRICT z-index: 10)
+       ========================================================= */
+    .app-shell {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 500px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      padding: 12px 14px 18px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .glass-panel {
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--glass-border);
+      border-radius: 22px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.42);
+    }
+
+    .btn-press {
+      transition: transform 0.14s ease, filter 0.16s ease, background-color 0.16s ease;
+    }
+    .btn-press:active {
+      transform: scale(0.96);
+    }
+
+    .btn-gold {
+      width: 100%;
+      padding: 14px 18px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--gold-300) 0%, var(--gold-200) 50%, var(--gold-300) 100%);
+      color: var(--red-950);
+      font-weight: 700;
+      font-size: 15.5px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-gold:hover {
+      filter: brightness(1.06);
+    }
+
+    .btn-outline {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 16px;
+      background: rgba(74, 4, 4, 0.72);
+      border: 1.5px solid rgba(245, 208, 138, 0.5);
+      color: var(--gold-100);
+      font-weight: 700;
+      font-size: 15px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    /* =========================================================
+       4. SETUP SCREEN
+       ========================================================= */
+    .setup-hero {
+      text-align: center;
+      margin: 8px 0 16px;
+    }
+
+    .pill-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 13px;
+      border-radius: 999px;
+      background: rgba(245, 208, 138, 0.14);
+      border: 1px solid rgba(245, 208, 138, 0.38);
+      color: var(--gold-200);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .hero-title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 38px;
+      font-weight: 700;
+      color: var(--gold-200);
+      line-height: 1.1;
+      text-shadow: 0 3px 12px rgba(0, 0, 0, 0.45);
+    }
+
+    .hero-subtitle {
+      margin: 4px 0 8px;
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 19px;
+      color: #f9c8c8;
+    }
+
+    .hero-desc {
+      margin: 0 auto;
+      max-width: 340px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: rgba(252, 247, 238, 0.8);
+    }
+
+    .setup-card {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--gold-200);
+    }
+
+    .section-hint {
+      font-size: 11.5px;
+      color: rgba(252, 247, 238, 0.68);
+    }
+
+    .players-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .player-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(43, 2, 2, 0.72);
+      border: 1px solid rgba(245, 208, 138, 0.28);
+      border-radius: 14px;
+      padding: 6px 8px;
+    }
+    .player-row:last-child {
+      grid-column: span 2;
+    }
+
+    .avatar-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: rgba(245, 208, 138, 0.18);
+      font-size: 19px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .player-input {
+      width: 100%;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--cream);
+      outline: none;
+    }
+
+    .categories-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .cat-btn {
+      text-align: left;
+      padding: 10px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(43, 2, 2, 0.5);
+      color: rgba(252, 247, 238, 0.55);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .cat-btn.active {
+      background: rgba(245, 208, 138, 0.18);
+      border-color: var(--gold-200);
+      color: var(--cream);
+    }
+    .cat-btn-name {
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.25;
+      flex: 1;
+    }
+
+    /* =========================================================
+       5. GAMEPLAY SCREEN & TOP BAR
+       ========================================================= */
+    #game-screen {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .top-left, .top-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      height: 38px;
+      padding: 0 11px;
+      border-radius: 12px;
+      background: rgba(54, 4, 4, 0.8);
+      border: 1px solid var(--glass-border);
+      color: var(--gold-200);
+      font-size: 12.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .music-pill {
+      height: 38px;
+      padding: 0 11px;
+      border-radius: 999px;
+      background: rgba(54, 4, 4, 0.82);
+      border: 1px solid rgba(245, 208, 138, 0.42);
+      color: var(--gold-200);
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .music-pill.playing {
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.28), rgba(153, 27, 27, 0.88));
+      border-color: var(--gold-200);
+      color: var(--gold-100);
+    }
+
+    /* =========================================================
+       6. 3D FLIP CARD STAGE
+       ========================================================= */
+    .card-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 0 12px;
+    }
+
+    .card-scene {
+      width: 100%;
+      max-width: 360px;
+      height: 415px;
+      perspective: 1200px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+
+    .card-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      border-radius: 24px;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      overflow: hidden;
+    }
+
+    /* Face-down (Front of deck) */
+    .card-cover {
+      pointer-events: auto;
+      background-color: #5c0909;
+      background-image:
+        radial-gradient(rgba(245, 208, 138, 0.22) 1px, transparent 1px),
+        radial-gradient(rgba(245, 208, 138, 0.12) 1px, #5c0909 1px);
+      background-size: 22px 22px;
+      background-position: 0 0, 11px 11px;
+      border: 2px solid rgba(245, 208, 138, 0.55);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.52);
+      padding: 18px;
+      display: flex;
+    }
+    .card-inner.is-flipped .card-cover {
+      pointer-events: none;
+    }
+
+    .card-cover-frame {
+      flex: 1;
+      border-radius: 16px;
+      border: 1px solid rgba(245, 208, 138, 0.42);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .remaining-pill {
+      margin-top: 16px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(43, 2, 2, 0.72);
+      border: 1px solid rgba(245, 208, 138, 0.35);
+      font-size: 12.5px;
+      color: var(--gold-200);
+      font-weight: 600;
+    }
+
+    /* Face-up (Question & Penalty) */
+    .card-content {
+      transform: rotateY(180deg);
+      pointer-events: none;
+      background: var(--cream);
+      color: var(--text-dark);
+      border: 2px solid var(--gold-300);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.52);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .card-inner.is-flipped .card-content {
+      pointer-events: auto;
+    }
+
+    .card-content.lixi-theme {
+      background: linear-gradient(155deg, #8b1212 0%, #520606 60%, #300202 100%);
+      color: var(--gold-100);
+      border: 2px solid var(--gold-200);
+      box-shadow: 0 0 28px rgba(245, 208, 138, 0.35), 0 18px 40px rgba(0, 0, 0, 0.58);
+    }
+
+    .card-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .cat-badge {
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--red-700);
+      color: var(--gold-100);
+    }
+    .lixi-theme .cat-badge {
+      background: var(--gold-200);
+      color: var(--red-950);
+    }
+
+    .card-remain-mini {
+      font-size: 11.5px;
+      font-weight: 700;
+      opacity: 0.65;
+    }
+
+    .card-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 10px 4px;
+    }
+
+    .card-emoji {
+      font-size: 38px;
+      margin-bottom: 12px;
+      line-height: 1;
+    }
+
+    .card-prompt {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 1.5;
+    }
+
+    .target-chip {
+      display: inline-block;
+      padding: 0 6px;
+      border-radius: 6px;
+      background: rgba(153, 27, 27, 0.14);
+      color: var(--red-700);
+      font-weight: 800;
+    }
+    .lixi-theme .target-chip {
+      background: rgba(245, 208, 138, 0.24);
+      color: var(--gold-200);
+    }
+
+    .swap-btn {
+      margin-top: 14px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      background: rgba(127, 29, 29, 0.12);
+      border: 1px solid rgba(127, 29, 29, 0.3);
+      color: var(--red-700);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .lixi-theme .swap-btn {
+      background: rgba(245, 208, 138, 0.2);
+      border-color: rgba(245, 208, 138, 0.5);
+      color: var(--gold-200);
+    }
+
+    .penalty-box {
+      border-radius: 14px;
+      background: rgba(127, 29, 29, 0.08);
+      border: 1px solid rgba(127, 29, 29, 0.18);
+      padding: 11px 14px;
+      text-align: center;
+    }
+    .lixi-theme .penalty-box {
+      background: rgba(245, 208, 138, 0.14);
+      border-color: rgba(245, 208, 138, 0.35);
+    }
+
+    .penalty-label {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      opacity: 0.65;
+      margin-bottom: 3px;
+    }
+
+    .penalty-text {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--red-700);
+    }
+    .lixi-theme .penalty-text {
+      color: var(--gold-200);
+    }
+
+    .card-actions {
+      width: 100%;
+      max-width: 360px;
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* =========================================================
+       7. BOTTOM BAR (3 MODAL TRIGGERS)
+       ========================================================= */
+    .bottom-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .bottom-btn {
+      padding: 10px 6px;
+      border-radius: 16px;
+      background: rgba(54, 4, 4, 0.8);
+      border: 1px solid var(--glass-border);
+      color: var(--gold-100);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .bottom-btn span:first-child {
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    /* =========================================================
+       8. MODALS (STRICT display: none WHEN CLOSED)
+       ========================================================= */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(20, 1, 1, 0.76);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      padding: 16px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 440px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: linear-gradient(160deg, #5c0808 0%, #380303 100%);
+      border: 1.5px solid rgba(245, 208, 138, 0.48);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 22px;
+      color: var(--gold-200);
+    }
+
+    .modal-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: rgba(245, 208, 138, 0.16);
+      color: var(--gold-100);
+      font-size: 18px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Wheel */
+    .wheel-wrap {
+      position: relative;
+      width: 260px;
+      height: 260px;
+      margin: 4px auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .wheel-pointer {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 26px;
+      color: var(--gold-200);
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+      z-index: 5;
+      pointer-events: none;
+    }
+    #wheel-canvas {
+      width: 260px;
+      height: 260px;
+      border-radius: 50%;
+      border: 4px solid var(--gold-200);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.48);
+    }
+    .wheel-result {
+      min-height: 46px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(245, 208, 138, 0.12);
+      border: 1px solid rgba(245, 208, 138, 0.32);
+      text-align: center;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--gold-100);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Scoreboard */
+    .score-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .score-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 15px;
+      background: rgba(43, 2, 2, 0.65);
+      border: 1px solid rgba(245, 208, 138, 0.24);
+    }
+    .score-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .score-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: rgba(245, 208, 138, 0.16);
+      font-size: 19px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .score-name {
+      font-size: 14.5px;
+      font-weight: 700;
+    }
+    .score-badge {
+      font-size: 11.5px;
+      color: var(--gold-200);
+      margin-top: 2px;
+    }
+    .score-ctrl {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .score-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: rgba(245, 208, 138, 0.2);
+      border: 1px solid rgba(245, 208, 138, 0.45);
+      color: var(--gold-100);
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .score-num {
+      min-width: 26px;
+      text-align: center;
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--gold-200);
+    }
+
+    /* Custom Card Form */
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .form-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--gold-200);
+    }
+    .form-control {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(43, 2, 2, 0.85);
+      border: 1px solid rgba(245, 208, 138, 0.35);
+      color: var(--cream);
+      font-size: 14px;
+      outline: none;
+    }
+    .mini-chip {
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: rgba(245, 208, 138, 0.22);
+      border: 1px solid rgba(245, 208, 138, 0.45);
+      color: var(--gold-100);
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .custom-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+    .custom-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 11px;
+      background: rgba(43, 2, 2, 0.6);
+      border: 1px solid rgba(245, 208, 138, 0.22);
+      font-size: 12.5px;
+      line-height: 1.4;
+    }
+    .del-btn {
+      padding: 4px 8px;
+      border-radius: 7px;
+      background: rgba(255, 100, 100, 0.2);
+      color: #ffb8b8;
+      font-size: 11.5px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    /* Toast */
+    #toast-container {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 200;
+      pointer-events: none;
+    }
+    .toast-msg {
+      padding: 9px 18px;
+      border-radius: 999px;
+      background: var(--gold-200);
+      color: var(--red-950);
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+      white-space: nowrap;
+      animation: toastPop 2.4s ease forwards;
+    }
+    @keyframes toastPop {
+      0% { opacity: 0; transform: translateY(-10px); }
+      14% { opacity: 1; transform: translateY(0); }
+      84% { opacity: 1; transform: translateY(0); }
+      100% { opacity: 0; transform: translateY(-8px); }
+    }
+  </style>
+</head>
+<body>
+  <!-- Non-interactive Falling Petals Background -->
+  <canvas id="petals-canvas"></canvas>
+
+  <!-- Toast Layer -->
+  <div id="toast-container"></div>
+
+  <!-- Main Interactive App -->
+  <div class="app-shell">
+    <!-- =======================================================
+         SCREEN 1: SETUP SCREEN
+         ======================================================= -->
+    <section id="setup-screen">
+      <div class="setup-hero">
+        <div class="pill-tag">🌸 Tết Nguyên Đán • Hội Bạn Thân Đại Học 🥂</div>
+        <h1 class="hero-title">Chén Xuân</h1>
+        <p class="hero-subtitle">Hội Chị Em</p>
+        <p class="hero-desc">
+          Uống một chút cho má ửng hồng, kể một chút cho tim thêm gần. Chuyền tay nhau điện thoại hoặc mở link cùng chơi!
+        </p>
+      </div>
+
+      <div class="glass-panel setup-card">
+        <div>
+          <div class="section-head">
+            <h2 class="section-title">👯‍♀️ 5 Thành Viên Nhập Tiệc</h2>
+            <span class="section-hint">Chạm icon đổi avatar</span>
+          </div>
+          <div id="setup-players" class="players-grid"></div>
+        </div>
+
+        <div>
+          <div class="section-head">
+            <h2 class="section-title">🃏 Chọn 6 Bộ Chủ Đề</h2>
+            <span id="setup-card-count" class="section-hint" style="color: var(--gold-200); font-weight: 700;">60 thẻ</span>
+          </div>
+          <div id="setup-categories" class="categories-grid"></div>
+        </div>
+
+        <button id="btn-start-party" class="btn-gold btn-press" type="button">
+          <span>Bắt Đầu Nhập Tiệc</span>
+          <span>🥂</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- =======================================================
+         SCREEN 2: GAMEPLAY SCREEN
+         ======================================================= -->
+    <section id="game-screen" class="hidden">
+      <!-- Top Control Bar -->
+      <header class="top-bar">
+        <div class="top-left">
+          <button id="btn-back-setup" class="icon-btn btn-press" type="button" title="Quay lại Thiết lập">
+            ← Nhóm
+          </button>
+          <button id="btn-open-filter" class="icon-btn btn-press" type="button" title="Lọc chủ đề">
+            🃏 Chủ đề
+          </button>
+        </div>
+
+        <div class="top-right">
+          <button id="btn-music-toggle" class="music-pill btn-press" type="button">
+            <span>🎵</span>
+            <span id="music-label">Cung Hỷ Xuân Về: Tắt</span>
+          </button>
+          <button id="btn-music-switch" class="icon-btn btn-press" type="button" title="Đổi bài nhạc Trung Hoa">
+            🔁
+          </button>
+        </div>
+      </header>
+
+      <!-- Center 3D Card Stage -->
+      <main class="card-stage">
+        <div id="card-scene" class="card-scene">
+          <div id="card-inner" class="card-inner">
+            <!-- Face-Down Cover -->
+            <div class="card-face card-cover">
+              <div class="card-cover-frame">
+                <div style="font-size: 46px; margin-bottom: 10px;">🧧</div>
+                <div style="font-family: var(--font-serif); font-size: 28px; font-weight: 700; color: var(--gold-200);">
+                  Chén Xuân
+                </div>
+                <div style="font-family: var(--font-serif); font-style: italic; color: #f9c8c8; margin-top: 2px;">
+                  Hội Chị Em
+                </div>
+                <div style="width: 44px; height: 1px; background: rgba(245,208,138,0.45); margin: 14px 0;"></div>
+                <div style="font-size: 13.5px; color: var(--gold-100); font-weight: 600;">
+                  Chạm để lật thẻ ✨
+                </div>
+                <div id="cover-remaining" class="remaining-pill">Còn 60 thẻ</div>
+              </div>
+            </div>
+
+            <!-- Face-Up Question & Penalty -->
+            <div id="card-content" class="card-face card-content">
+              <div class="card-top-row">
+                <span id="card-cat-badge" class="cat-badge">🏮 Tết & Đời Thường</span>
+                <span id="card-remain-mini" class="card-remain-mini">Còn 59 thẻ</span>
+              </div>
+
+              <div class="card-body">
+                <div id="card-emoji" class="card-emoji">🥂</div>
+                <p id="card-prompt" class="card-prompt">Sẵn sàng lật thẻ đầu tiên!</p>
+                <button id="btn-swap-target" class="swap-btn btn-press hidden" type="button">
+                  🔄 Đổi tên
+                </button>
+              </div>
+
+              <div class="penalty-box">
+                <div class="penalty-label">Hình Phạt Chén Xuân</div>
+                <div id="card-penalty" class="penalty-text">Trả lời thật lòng hoặc uống 1 ly 🥂</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Two Clear Action Buttons Below Card -->
+        <div class="card-actions">
+          <button id="btn-flip-card" class="btn-outline btn-press" type="button">
+            🔄 Lật Thẻ
+          </button>
+          <button id="btn-next-card" class="btn-gold btn-press" type="button">
+            ✨ Bốc Thẻ Mới
+          </button>
+        </div>
+      </main>
+
+      <!-- Bottom 3 Modal Utility Buttons -->
+      <nav class="bottom-bar" aria-label="Tiện ích trò chơi">
+        <button id="btn-open-wheel" class="bottom-btn btn-press" type="button">
+          <span>🎡</span>
+          <span>Vòng Quay</span>
+        </button>
+        <button id="btn-open-score" class="bottom-btn btn-press" type="button">
+          <span>🏆</span>
+          <span>Phong Thần</span>
+        </button>
+        <button id="btn-open-custom" class="bottom-btn btn-press" type="button">
+          <span>✍️</span>
+          <span>Thêm Thẻ</span>
+        </button>
+      </nav>
+    </section>
+  </div>
+
+  <!-- =========================================================
+       MODAL 1: BỘ LỌC 6 CHỦ ĐỀ
+       ========================================================= -->
+  <div id="modal-filter" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title">🃏 Lọc Chủ Đề</h3>
+        <button class="modal-close btn-press" type="button" data-close="modal-filter">✕</button>
+      </div>
+      <div id="modal-filter-list" class="categories-grid"></div>
+      <button id="btn-apply-filter" class="btn-gold btn-press" type="button">
+        Áp Dụng & Xáo Lại Bài 🔀
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 2: VÒNG QUAY NHÂN PHẨM
+       ========================================================= -->
+  <div id="modal-wheel" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title">🎡 Vòng Quay Nhân Phẩm</h3>
+        <button class="modal-close btn-press" type="button" data-close="modal-wheel">✕</button>
+      </div>
+      <div class="wheel-wrap">
+        <div class="wheel-pointer">▼</div>
+        <canvas id="wheel-canvas" width="260" height="260"></canvas>
+      </div>
+      <div id="wheel-result" class="wheel-result">Nhấn "Quay Ngay" để thử nhân phẩm đầu năm! 🥂</div>
+      <button id="btn-wheel-add-drink" class="btn-outline btn-press hidden" type="button">
+        🥂 +1 Ly cho ...
+      </button>
+      <button id="btn-spin-wheel" class="btn-gold btn-press" type="button">
+        Quay Ngay! 🎡
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 3: BẢNG PHONG THẦN
+       ========================================================= -->
+  <div id="modal-score" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title">🏆 Bảng Phong Thần</h3>
+        <button class="modal-close btn-press" type="button" data-close="modal-score">✕</button>
+      </div>
+      <div id="scoreboard-list" class="score-list"></div>
+      <button id="btn-reset-scores" class="btn-outline btn-press" type="button">
+        ↺ Đặt lại tất cả về 0 ly
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 4: THÊM THẺ NỘI BỘ
+       ========================================================= -->
+  <div id="modal-custom" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title">✍️ Thêm Thẻ Nội Bộ</h3>
+        <button class="modal-close btn-press" type="button" data-close="modal-custom">✕</button>
+      </div>
+      <form id="custom-form" style="display: flex; flex-direction: column; gap: 11px;">
+        <div class="form-group">
+          <div class="form-label-row"><span>Chủ đề</span></div>
+          <select id="custom-cat" class="form-control">
+            <option value="tet">🏮 Tết & Đời Thường</option>
+            <option value="uni">🎓 Hồi Ức Đại Học</option>
+            <option value="love">💘 Tình Yêu & Red Flags</option>
+            <option value="deep">🌙 Deep Talk Chạm Tim</option>
+            <option value="dare">🔥 Lật Mặt & Thử Thách</option>
+            <option value="lixi">🧧 Lì Xì Đặc Biệt</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <div class="form-label-row">
+            <span>Nội dung thẻ (xưng "bạn")</span>
+            <button id="btn-insert-target" class="mini-chip btn-press" type="button">+ Chèn {TARGET}</button>
+          </div>
+          <textarea id="custom-text" class="form-control" rows="3" required placeholder="VD: Kể một kỷ niệm khó quên của bạn với {TARGET}..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <div class="form-label-row"><span>Mức phạt uống ly</span></div>
+          <input id="custom-penalty" class="form-control" type="text" value="Trả lời thật lòng hoặc uống 1 ly 🥂" />
+        </div>
+
+        <button class="btn-gold btn-press" type="submit">Lưu & Thêm Vào Bộ Bài ✨</button>
+      </form>
+
+      <div>
+        <div class="section-head" style="margin-bottom: 6px;">
+          <span class="section-title" style="font-size: 12px;">Thẻ đã thêm (<span id="custom-count">0</span>)</span>
+        </div>
+        <div id="custom-list" class="custom-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       VANILLA JAVASCRIPT — ZERO EXTERNAL DEPENDENCIES
+       ========================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ---------------------------------------------------------
+         1. DATA: AVATARS, 6 CATEGORIES, 60 CURATED CARDS
+         --------------------------------------------------------- */
+      const AVATARS = ['🌸', '🦋', '🍑', '👑', '🥂', '🍓', '🌙', '🐰', '🎀', '🦊', '🍒', '✨'];
+
+      const CATEGORIES = {
+        tet:  { id: 'tet',  name: 'Tết & Đời Thường',     emoji: '🏮' },
+        uni:  { id: 'uni',  name: 'Hồi Ức Đại Học',       emoji: '🎓' },
+        love: { id: 'love', name: 'Tình Yêu & Red Flags', emoji: '💘' },
+        deep: { id: 'deep', name: 'Deep Talk Chạm Tim',   emoji: '🌙' },
+        dare: { id: 'dare', name: 'Lật Mặt & Thử Thách',  emoji: '🔥' },
+        lixi: { id: 'lixi', name: 'Lì Xì Đặc Biệt',       emoji: '🧧' },
+      };
+
+      const CARDS = [
+        // 🏮 TẾT & ĐỜI THƯỜNG (10 thẻ)
+        { cat: 'tet', emoji: '🧧', text: 'Câu hỏi "bao giờ lấy chồng" hoặc câu hỏi kém duyên nhất của họ hàng dịp Tết mà bạn từng gặp là gì? Bạn đã đáp lại sao?', penalty: 'Trả lời thật lòng hoặc uống 1 ly 🥂' },
+        { cat: 'tet', emoji: '💸', text: 'Khoản chi tiêu ngày Tết nào khiến ví của bạn "khóc thét" nhất nhưng bạn vẫn thấy xứng đáng (hoặc hối hận nhất)?', penalty: 'Giữ bí mật tài chính: Uống 1 ly 🥂' },
+        { cat: 'tet', emoji: '🧹', text: 'Kể lại kỷ niệm dọn nhà đón Tết "ám ảnh" hoặc hài hước nhất của bạn!', penalty: 'Ai cũng từng lau nhà mờ mắt — bạn uống 1 ngụm!' },
+        { cat: 'tet', emoji: '🎯', text: 'Mục tiêu đầu năm ngoái nào của bạn đã "bể kèo" ngay từ tháng 2?', penalty: 'Uống 1 ngụm lấy vía năm mới hoàn thành! ✨' },
+        { cat: 'tet', emoji: '🛍️', text: 'Bạn đã bao giờ mua đồ Tết chật tủ nhưng cuối cùng cả 3 ngày Tết vẫn mặc đồ bộ ở nhà chưa?', penalty: 'Ai trong bàn ĐÃ TỪNG: Cùng uống 1 ngụm!' },
+        { cat: 'tet', emoji: '🧧', text: 'Bạn đã bao giờ lén mở phong bao lì xì ngay khi khách vừa quay lưng đi chưa?', penalty: 'Ai từng làm: Uống 1 ngụm thú tội!' },
+        { cat: 'tet', emoji: '🍜', text: 'Món ăn ngày Tết nào mà bạn nhìn thấy là muốn chạy trốn ngay lập tức?', penalty: 'Ai cùng chung nỗi sợ: Uống cùng bạn 1 ngụm!' },
+        { cat: 'tet', emoji: '🔮', text: 'Thói quen "mê tín" nho nhỏ nào của bạn mỗi dịp đầu năm (chọn màu ví, xem tarot, đi chùa cầu duyên...)?', penalty: 'Không khai: Uống 1 ly 🥂' },
+        { cat: 'tet', emoji: '😴', text: 'Bạn đã bao giờ giả vờ ngủ hoặc trốn trong phòng để né tiếp khách đến chúc Tết nhà mình chưa?', penalty: 'Ai dính chưởng: Uống 1 ngụm!' },
+        { cat: 'tet', emoji: '✨', text: 'Nếu chỉ được dùng ĐÚNG 1 TỪ để tổng kết năm vừa qua của mình, bạn chọn từ gì và vì sao?', penalty: 'Chia sẻ xong cả 5 chị em cùng cụng ly! 🥂' },
+
+        // 🎓 HỒI ỨC ĐẠI HỌC (10 thẻ)
+        { cat: 'uni', emoji: '👀', text: 'Ấn tượng đầu tiên SAI BÉT của bạn về {TARGET} hồi mới quen nhau ở đại học là gì?', penalty: 'Né tránh câu hỏi: Uống 1 ly 🥂' },
+        { cat: 'uni', emoji: '🎓', text: 'Bạn đã bao giờ cúp học đi trà sữa hoặc ngủ nướng rồi nhờ bạn điểm danh hộ chưa?', penalty: 'Ai từng làm: Uống 1 ngụm!' },
+        { cat: 'uni', emoji: '🏠', text: 'Kể lại một kỷ niệm khó đỡ nhất thời ở ký túc xá hoặc nhà trọ sinh viên của bạn!', penalty: 'Không kể: Uống 1 ly 🥂' },
+        { cat: 'uni', emoji: '💻', text: 'Lần chạy deadline "thót tim" nhất thời đại học của bạn (hoặc của cả nhóm mình) diễn ra như thế nào?', penalty: 'Ai từng thức trắng cùng bạn vụ đó: Uống 1 ngụm!' },
+        { cat: 'uni', emoji: '💘', text: 'Hồi sinh viên, bạn từng crush thầm ai trong trường mà giờ nghĩ lại thấy "ố dề" nhất?', penalty: 'Từ chối khai: Uống 1 ly 🥂' },
+        { cat: 'uni', emoji: '🤫', text: 'Một bí mật thời đại học của bạn mà tới tận hôm nay mới dám kể cho 4 chị em nghe!', penalty: 'Giữ kín mang xuống mồ: Uống cạn 1 ly! 🥂' },
+        { cat: 'uni', emoji: '🦋', text: 'Từ lúc ra trường đến giờ, bạn thấy ai trong 5 đứa mình là người "lột xác" nhiều nhất?', penalty: 'Đếm 1-2-3 cả nhóm cùng chỉ! Người bị chỉ nhiều nhất uống 1 ngụm!' },
+        { cat: 'uni', emoji: '🍜', text: 'Món ăn hoặc quán quen thời sinh viên nào bạn nhớ nhất, ước gì mai cả hội rủ nhau đi ăn lại?', penalty: 'Ai đồng ý kèo này: Cụng ly chốt đơn!' },
+        { cat: 'uni', emoji: '📚', text: 'Bạn đã bao giờ "cày" nguyên 1 môn học chỉ trong đúng 1 đêm trước ngày thi chưa?', penalty: 'Chiến thần nước đến chân mới nhảy: Uống 1 ngụm!' },
+        { cat: 'uni', emoji: '⏳', text: 'Nếu được quay lại đúng 1 ngày thời đại học cùng hội chị em, bạn muốn quay lại ngày nào nhất?', penalty: 'Kể xong cả nhóm cụng ly nhớ thanh xuân! 🥂' },
+
+        // 💘 TÌNH YÊU & RED FLAGS (10 thẻ)
+        { cat: 'love', emoji: '🚩', text: 'Red flag lớn nhất mà bạn từng tự thôi miên bản thân "chắc không sao đâu" để bỏ qua là gì?', penalty: 'Không dám thú nhận: Uống 1 ly 🥂' },
+        { cat: 'love', emoji: '💚', text: '3 Green Flags BẮT BUỘC phải có ở người yêu (hiện tại hoặc tương lai) của bạn là gì?', penalty: 'Ai thấy tiêu chuẩn quá chuẩn: Uống 1 ngụm tán thành!' },
+        { cat: 'love', emoji: '📱', text: 'Tin nhắn sến nhất HOẶC phũ nhất mà bạn từng gửi cho người yêu cũ / crush có nội dung gì?', penalty: 'Ngại quá không kể được: Uống 1 ly 🥂' },
+        { cat: 'love', emoji: '🔄', text: 'Bình chọn: Trong 5 chị em, ai là người dễ "quay xe" yêu lại người yêu cũ nhất?', penalty: 'Đếm 1-2-3 cùng chỉ! Người bị chỉ nhiều nhất uống 2 ngụm!' },
+        { cat: 'love', emoji: '🔥', text: 'Bình chọn: Ai trong nhóm là "chiến thần" tán tỉnh, thả thính đâu dính đó?', penalty: 'Người bị chỉ nhiều nhất: Uống 1 ngụm khoe bí kíp!' },
+        { cat: 'love', emoji: '🕵️‍♀️', text: 'Bạn đã bao giờ dùng acc clone để stalk người yêu cũ hoặc người yêu mới của ex lúc nửa đêm chưa?', penalty: 'Thám tử mạng: Uống 1 ngụm!' },
+        { cat: 'love', emoji: '🤢', text: 'Cái "ick" (chi tiết nhỏ xíu nhưng làm tụt mood ngay lập tức) kỳ cục nhất của bạn ở đối phương là gì?', penalty: 'Ai thấy đồng cảm: Uống cùng bạn 1 ngụm!' },
+        { cat: 'love', emoji: '💘', text: 'Nếu làm bà mai cho {TARGET}, bạn nghĩ {TARGET} hợp với kiểu người như thế nào nhất trong năm nay?', penalty: '{TARGET} thấy đúng thì uống 1 ngụm, thấy sai thì bạn uống!' },
+        { cat: 'love', emoji: '👻', text: 'Bạn đã bao giờ ghost (im lặng biến mất) một người chỉ vì đột nhiên thấy... hết vui chưa?', penalty: 'Ai từng là "bóng ma": Uống 1 ngụm!' },
+        { cat: 'love', emoji: '🍷', text: 'Bạn đã bao giờ nhắn tin cho người yêu cũ hoặc crush khi đang ngà ngà say chưa?', penalty: 'Ai từng làm: Uống 1 ngụm (và cất điện thoại ngay đi nhé)!' },
+
+        // 🌙 DEEP TALK CHẠM TIM (10 thẻ)
+        { cat: 'deep', emoji: '🌟', text: 'Điều gì khiến bạn tự hào nhất về bản thân trong năm qua, dù có thể bạn chưa từng khoe với ai?', penalty: 'Cả nhóm cụng ly chúc mừng sự cố gắng của bạn! 🥂' },
+        { cat: 'deep', emoji: '💌', text: 'Hãy nói một lời cảm ơn chưa kịp nói hoặc một điều bạn rất trân trọng ở {TARGET} ngay lúc này.', penalty: 'Bạn và {TARGET} cùng cụng ly nhẹ! 💕' },
+        { cat: 'deep', emoji: '🌙', text: 'Nỗi sợ hoặc áp lực lớn nhất của bạn khi trưởng thành ở độ tuổi hiện tại là gì?', penalty: 'Không muốn chia sẻ: Uống nửa ly. Chia sẻ xong: Cả nhóm cụng ly tiếp sức!' },
+        { cat: 'deep', emoji: '👯‍♀️', text: 'Khoảnh khắc nào khiến bạn thấy nhóm 5 đứa mình thực sự rất quý giá đối với bạn?', penalty: 'Tất cả cùng nâng ly hứa hẹn mãi bên nhau! 🥂' },
+        { cat: 'deep', emoji: '🤍', text: 'Có điểm nào ở {TARGET} khiến bạn luôn ngưỡng mộ hoặc muốn học hỏi không?', penalty: '{TARGET} mỉm cười nhận lời khen và uống 1 ngụm!' },
+        { cat: 'deep', emoji: '🕊️', text: 'Một thói quen, nỗi buồn hoặc một người nào đó mà bạn muốn để lại hoàn toàn ở năm cũ?', penalty: 'Uống 1 ngụm để "rửa trôi" năm cũ nhé!' },
+        { cat: 'deep', emoji: '🌿', text: 'Khoảnh khắc nào trong năm vừa rồi khiến bạn chợt nhận ra: "À, mình thực sự trưởng thành rồi"?', penalty: 'Cả nhóm uống 1 ngụm mừng tuổi trưởng thành!' },
+        { cat: 'deep', emoji: '💫', text: 'Nếu được gửi một tin nhắn ngắn cho chính bản thân mình của 1 năm sau, bạn sẽ viết gì?', penalty: 'Cả nhóm cụng ly chúc điều đó thành sự thật!' },
+        { cat: 'deep', emoji: '🫶', text: 'Trong những lúc yếu lòng nhất, bạn thường chọn giấu một mình hay tìm ai đó tâm sự? Vì sao?', penalty: 'Nhắc nhẹ: Hội chị em luôn ở đây — cụng ly nào! 🥂' },
+        { cat: 'deep', emoji: '✨', text: 'Một ước nguyện thật lòng nhất của bạn cho bản thân trong năm mới này là gì?', penalty: 'Cả 5 người cùng chạm ly chúc phúc! 🌸' },
+
+        // 🔥 LẬT MẶT & THỬ THÁCH (14 thẻ)
+        { cat: 'dare', emoji: '🗣️', text: 'THỬ THÁCH: Trong 2 lượt tới, bạn phải nói chuyện bằng giọng nũng nịu (hoặc giọng địa phương khác)!', penalty: 'Quên đổi giọng hoặc bật cười: Uống 1 ngụm!' },
+        { cat: 'dare', emoji: '😍', text: 'THỬ THÁCH: Nhìn thẳng vào mắt {TARGET} và khen {TARGET} 3 câu thật "sến" mà KHÔNG ĐƯỢC CƯỜI!', penalty: 'Ai cười trước: Uống 1 ngụm!' },
+        { cat: 'dare', emoji: '📸', text: 'THỬ THÁCH: Cho {TARGET} xem bức ảnh gần nhất trong thư viện ảnh điện thoại của bạn!', penalty: 'Từ chối cho xem: Uống 1 ly 🥂' },
+        { cat: 'dare', emoji: '❤️', text: 'LUẬT NHANH: Ai trên bàn đang mặc đồ (hoặc đeo phụ kiện) có MÀU ĐỎ thì nâng ly uống ngay 1 ngụm lấy hên!', penalty: 'Không có màu đỏ: Được miễn!' },
+        { cat: 'dare', emoji: '⚔️', text: 'ĐỐI ĐẦU: {TARGET_1} và {TARGET_2} oẳn tù tì 1 ván duy nhất ngay bây giờ!', penalty: 'Người thua uống 1 ngụm, hòa thì cả hai cùng uống!' },
+        { cat: 'dare', emoji: '👰‍♀️', text: 'Bình chọn chỉ tay: Trong 5 chị em, ai có khả năng "chốt đơn" lấy chồng sớm nhất?', penalty: 'Người bị chỉ nhiều nhất: Uống 2 ngụm!' },
+        { cat: 'dare', emoji: '📱', text: 'Bình chọn chỉ tay: Ai là "chiến thần" rep tin nhắn nhóm chậm nhất nhưng lướt mạng nhanh như chớp?', penalty: 'Người bị chỉ nhiều nhất: Uống 2 ngụm chuộc lỗi!' },
+        { cat: 'dare', emoji: '💰', text: 'Bình chọn chỉ tay: Ai có khả năng trở thành "phú bà" giàu nhất hội trong 5 năm tới?', penalty: 'Phú bà tương lai: Uống 1 ngụm khao chị em trước!' },
+        { cat: 'dare', emoji: '🔍', text: 'THỬ THÁCH: Đọc to 3 từ khóa tìm kiếm gần nhất trên Google, TikTok hoặc Shopee của bạn!', penalty: 'Từ chối lộ bí mật: Uống 1 ly 🥂' },
+        { cat: 'dare', emoji: '🎭', text: 'THỬ THÁCH: Bắt chước 1 câu nói cửa miệng hoặc dáng điệu đặc trưng của {TARGET} để cả bàn chấm điểm!', penalty: 'Cả nhóm chấm giống: {TARGET} uống. Không giống: Bạn uống!' },
+        { cat: 'dare', emoji: '🚫', text: 'LUẬT 2 VÒNG TỚI: Cấm nói tiếng Anh chen tiếng Việt (deadline, chill, ok, sorry, vibe...).', penalty: 'Ai lỡ miệng: Uống ngay 1 ngụm!' },
+        { cat: 'dare', emoji: '🤳', text: 'THỬ THÁCH: Cả 5 người cùng chụp ngay 1 tấm ảnh "dìm hàng" xấu nhất có thể bằng máy của bạn!', penalty: 'Ai cố tình làm đẹp trong ảnh: Uống 2 ngụm!' },
+        { cat: 'dare', emoji: '🎤', text: 'THỬ THÁCH: Bạn hát 1 câu nhạc Tết bất kỳ, 4 người còn lại hát nối tiếp theo vòng tròn.', penalty: 'Ai khựng lại không hát được: Uống 1 ngụm!' },
+        { cat: 'dare', emoji: '🥂', text: 'Bình chọn chỉ tay: Ai hay nói "hôm nay tao không uống đâu" nhưng cuối buổi lại sung nhất?', penalty: 'Người bị chỉ nhiều nhất: Uống 2 ngụm!' },
+
+        // 🧧 LÌ XÌ ĐẶC BIỆT (6 thẻ)
+        { cat: 'lixi', emoji: '🛡️', text: 'THẺ MIỄN TỬ! Bạn nhận được 1 tấm khiên bảo vệ — giữ lại để né 1 lần uống bất kỳ trong suốt buổi tiệc.', penalty: 'Giữ lấy may mắn đầu xuân này nhé! ✨' },
+        { cat: 'lixi', emoji: '↪️', text: 'THẺ ĐẨY LY! Bạn được quyền chuyển ngay 1 ly (hoặc lượt uống kế tiếp của bạn) sang cho {TARGET}!', penalty: '{TARGET} vui vẻ nhận lì xì uống 1 ly! 🥂' },
+        { cat: 'lixi', emoji: '👯‍♀️', text: 'THẺ SONG HÀNH! Bạn được chọn 1 người bất kỳ uống cùng bạn trong 2 lượt tới (hễ bạn uống, người đó uống chung 1 ngụm)!', penalty: 'Có phúc cùng hưởng, có ly cùng chia! 💕' },
+        { cat: 'lixi', emoji: '🔄', text: 'THẺ ĐỔI CHỖ! Bạn và {TARGET} đổi chỗ ngồi cho nhau ngay lập tức để "đổi phong thủy" đầu năm!', penalty: 'Đổi chỗ xong cả hai cụng ly nhẹ 1 ngụm! 🥂' },
+        { cat: 'lixi', emoji: '🎊', text: 'THẺ CHÚC TẾT NÂNG LY! Cả 5 chị em cùng nâng ly, hô thật to "Chúc Mừng Năm Mới!" và cùng cạn 1 ngụm!', penalty: '100% thành viên cùng nâng ly! 🥂' },
+        { cat: 'lixi', emoji: '🤫', text: 'THẺ LUẬT NGẦM! Bạn được quyền đặt ra 1 luật bất kỳ trong 3 vòng tới (VD: cấm chỉ tay, cấm chạm điện thoại...).', penalty: 'Ai vi phạm luật của bạn: Uống ngay 1 ngụm!' },
+      ];
+
+      /* ---------------------------------------------------------
+         2. STATE & SAFE LOCALSTORAGE
+         --------------------------------------------------------- */
+      const STORAGE_KEY = 'chen_xuan_v4_state';
+
+      const state = {
+        players: [
+          { name: 'Thư', avatar: '🌸', drinks: 0 },
+          { name: 'Lam',       avatar: '🦋', drinks: 0 },
+          { name: 'Thẩm',      avatar: '🍑', drinks: 0 },
+          { name: 'Hường',        avatar: '👑', drinks: 0 },
+          { name: 'Châu',       avatar: '🥂', drinks: 0 },
+        ],
+        selectedCategories: new Set(['tet', 'uni', 'love', 'deep', 'dare', 'lixi']),
+        customCards: [],
+        deck: [],
+        currentCard: null,
+        currentTargets: { t1: '', t2: '' },
+        isFlipped: false,
+        musicPlaying: false,
+        trackIndex: 0,
+        wheelSpinning: false,
+        wheelAngle: 0,
+        lastWinnerIdx: -1,
+      };
+
+      function loadState() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const data = JSON.parse(raw);
+          if (Array.isArray(data.players) && data.players.length === 5) {
+            state.players = data.players.map(function (p, i) {
+              return {
+                name: (typeof p.name === 'string' && p.name.trim()) ? p.name.trim() : ('Bạn ' + (i + 1)),
+                avatar: typeof p.avatar === 'string' ? p.avatar : AVATARS[i],
+                drinks: (typeof p.drinks === 'number' && p.drinks >= 0) ? p.drinks : 0,
+              };
+            });
+          }
+          if (Array.isArray(data.customCards)) {
+            state.customCards = data.customCards;
+          }
+        } catch (e) {}
+      }
+
+      function saveState() {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            players: state.players,
+            customCards: state.customCards,
+          }));
+        } catch (e) {}
+      }
+
+      /* ---------------------------------------------------------
+         3. CHINESE TẾT MUSIC ENGINE (WEB AUDIO API — SAFE)
+         --------------------------------------------------------- */
+      let audioCtx = null;
+      let musicTimer = null;
+      let musicStep = 0;
+
+      const N = {
+        C3: 130.81, D3: 146.83, E3: 164.81, G3: 196.00, A3: 220.00,
+        C4: 261.63, D4: 293.66, E4: 329.63, G4: 392.00, A4: 440.00,
+        C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99, A5: 880.00,
+        C6: 1046.50, D6: 1174.66,
+      };
+
+      const TRACKS = [
+        {
+          name: 'Cung Hỷ Xuân Về',
+          stepMs: 238, // ~126 BPM upbeat pentatonic
+          mode: 'festive',
+          lead: [
+            N.E5, N.E5, N.G5, N.E5,  N.D5, N.C5, N.D5, 0,
+            N.E5, N.G5, N.A5, N.G5,  N.E5, 0,    N.D5, 0,
+            N.C5, N.D5, N.E5, N.G5,  N.A5, 0,    N.C6, N.A5,
+            N.G5, N.E5, N.D5, N.E5,  N.C5, 0,    0,    0,
+            N.C6, N.C6, N.A5, N.G5,  N.A5, N.C6, N.G5, 0,
+            N.E5, N.G5, N.A5, N.G5,  N.E5, N.D5, N.E5, 0,
+            N.G5, N.A5, N.C6, N.A5,  N.G5, N.E5, N.D5, N.E5,
+            N.G5, N.E5, N.D5, N.C5,  N.C5, 0,    0,    0,
+          ],
+          accomp: [
+            N.C4, N.G4, N.E4, N.G4,  N.D4, N.A4, N.G4, N.D4,
+            N.E4, N.G4, N.A4, N.G4,  N.E4, N.C4, N.D4, N.G4,
+            N.C4, N.E4, N.G4, N.C5,  N.A4, N.E4, N.C4, N.A4,
+            N.G4, N.E4, N.D4, N.G4,  N.C4, N.G4, N.E4, N.C4,
+          ],
+        },
+        {
+          name: 'Cổ Phong Du Xuân',
+          stepMs: 326, // ~92 BPM gentle guzheng + wind chime
+          mode: 'guofeng',
+          lead: [
+            N.E5, 0,    N.G5, N.A5,  N.C6, 0,    N.A5, N.G5,
+            N.E5, N.D5, N.E5, 0,     N.G5, 0,    0,    0,
+            N.A5, 0,    N.G5, N.E5,  N.D5, N.E5, N.G5, 0,
+            N.E5, N.D5, N.C5, 0,     N.D5, 0,    0,    0,
+            N.C6, 0,    N.D6, N.C6,  N.A5, N.G5, N.A5, 0,
+            N.G5, N.E5, N.D5, N.E5,  N.G5, 0,    N.A5, 0,
+            N.G5, 0,    N.E5, N.D5,  N.C5, N.D5, N.E5, N.G5,
+            N.E5, N.D5, N.C5, 0,     N.C5, 0,    0,    0,
+          ],
+          accomp: [
+            N.C3, 0, N.G3, 0,  N.A3, 0, N.E3, 0,
+            N.G3, 0, N.D3, 0,  N.C3, 0, N.G3, 0,
+            N.A3, 0, N.E3, 0,  N.D3, 0, N.A3, 0,
+            N.G3, 0, N.D3, 0,  N.C3, 0, N.G3, 0,
+          ],
+        },
+      ];
+
+      function getAudioCtx() {
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return null;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+          return audioCtx;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function playGuzheng(freq, time, dur, vol) {
+        try {
+          if (!audioCtx || !freq) return;
+          const osc = audioCtx.createOscillator();
+          const filter = audioCtx.createBiquadFilter();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, time);
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(2600, time);
+          filter.frequency.exponentialRampToValueAtTime(800, time + dur);
+          gain.gain.setValueAtTime(0.0001, time);
+          gain.gain.linearRampToValueAtTime(vol, time + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0008, time + dur);
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(time);
+          osc.stop(time + dur + 0.03);
+        } catch (e) {}
+      }
+
+      function playDizi(freq, time, dur, vol) {
+        try {
+          if (!audioCtx || !freq) return;
+          const osc = audioCtx.createOscillator();
+          const filter = audioCtx.createBiquadFilter();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, time);
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(2200, time);
+          gain.gain.setValueAtTime(0.0001, time);
+          gain.gain.linearRampToValueAtTime(vol, time + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0008, time + dur);
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(time);
+          osc.stop(time + dur + 0.03);
+        } catch (e) {}
+      }
+
+      function playSoftDrum(time, accent) {
+        try {
+          if (!audioCtx) return;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(accent ? 155 : 130, time);
+          osc.frequency.exponentialRampToValueAtTime(50, time + 0.12);
+          gain.gain.setValueAtTime(accent ? 0.08 : 0.055, time);
+          gain.gain.exponentialRampToValueAtTime(0.001, time + 0.14);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(time);
+          osc.stop(time + 0.15);
+        } catch (e) {}
+      }
+
+      function playChime(time) {
+        try {
+          if (!audioCtx) return;
+          [1046.5, 1318.5, 1568.0].forEach(function (f, idx) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(f, time + idx * 0.04);
+            gain.gain.setValueAtTime(0.0001, time + idx * 0.04);
+            gain.gain.linearRampToValueAtTime(0.022, time + idx * 0.04 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0005, time + idx * 0.04 + 0.65);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(time + idx * 0.04);
+            osc.stop(time + idx * 0.04 + 0.7);
+          });
+        } catch (e) {}
+      }
+
+      function tickMusic() {
+        try {
+          if (!state.musicPlaying || !audioCtx) return;
+          const track = TRACKS[state.trackIndex];
+          const now = audioCtx.currentTime + 0.02;
+          const step = musicStep % track.lead.length;
+          const leadF = track.lead[step];
+          const accF = track.accomp[step % track.accomp.length];
+
+          if (track.mode === 'festive') {
+            if (leadF) playDizi(leadF, now, 0.28, 0.055);
+            if (accF) playGuzheng(accF, now, 0.26, 0.04);
+            if (step % 8 === 0) playSoftDrum(now, true);
+            else if (step % 8 === 4) playSoftDrum(now, false);
+            if (step % 16 === 0) playChime(now);
+          } else {
+            if (leadF) playGuzheng(leadF, now, 0.68, 0.068);
+            if (accF) playGuzheng(accF, now, 0.58, 0.045);
+            if (step % 16 === 0) playChime(now);
+          }
+          musicStep = (musicStep + 1) % track.lead.length;
+        } catch (e) {}
+      }
+
+      function startMusic() {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        if (musicTimer) {
+          window.clearInterval(musicTimer);
+          musicTimer = null;
+        }
+        state.musicPlaying = true;
+        updateMusicUI();
+        tickMusic();
+        musicTimer = window.setInterval(tickMusic, TRACKS[state.trackIndex].stepMs);
+      }
+
+      function stopMusic() {
+        state.musicPlaying = false;
+        if (musicTimer) {
+          window.clearInterval(musicTimer);
+          musicTimer = null;
+        }
+        updateMusicUI();
+      }
+
+      function updateMusicUI() {
+        const btn = document.getElementById('btn-music-toggle');
+        const label = document.getElementById('music-label');
+        const name = TRACKS[state.trackIndex].name;
+        if (state.musicPlaying) {
+          btn.classList.add('playing');
+          label.textContent = name;
+        } else {
+          btn.classList.remove('playing');
+          label.textContent = name + ': Tắt';
+        }
+      }
+
+      function playSfx(kind) {
+        try {
+          const ctx = getAudioCtx();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          if (kind === 'flip') {
+            playGuzheng(N.E5, now, 0.16, 0.055);
+            playGuzheng(N.G5, now + 0.05, 0.2, 0.06);
+          } else if (kind === 'lixi') {
+            playGuzheng(N.C5, now, 0.22, 0.065);
+            playGuzheng(N.E5, now + 0.06, 0.24, 0.065);
+            playGuzheng(N.G5, now + 0.12, 0.28, 0.07);
+            playGuzheng(N.C6, now + 0.18, 0.42, 0.075);
+          } else {
+            playGuzheng(N.A5, now, 0.09, 0.035);
+          }
+        } catch (e) {}
+      }
+
+      /* ---------------------------------------------------------
+         4. HELPERS: TOAST, ESCAPE, PETALS
+         --------------------------------------------------------- */
+      function showToast(msg) {
+        const wrap = document.getElementById('toast-container');
+        wrap.innerHTML = '';
+        const div = document.createElement('div');
+        div.className = 'toast-msg';
+        div.textContent = msg;
+        wrap.appendChild(div);
+        window.setTimeout(function () {
+          if (div.parentNode) div.remove();
+        }, 2500);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function initPetals() {
+        const canvas = document.getElementById('petals-canvas');
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        let w = (canvas.width = window.innerWidth);
+        let h = (canvas.height = window.innerHeight);
+        window.addEventListener('resize', function () {
+          w = canvas.width = window.innerWidth;
+          h = canvas.height = window.innerHeight;
+        });
+
+        const petals = [];
+        for (let i = 0; i < 22; i++) {
+          petals.push({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            r: 3.5 + Math.random() * 4,
+            vy: 0.4 + Math.random() * 0.7,
+            vx: -0.3 + Math.random() * 0.6,
+            a: Math.random() * Math.PI * 2,
+            va: -0.02 + Math.random() * 0.04,
+            c: Math.random() > 0.45 ? 'rgba(249, 200, 200, 0.5)' : 'rgba(245, 208, 138, 0.5)',
+          });
+        }
+
+        function draw() {
+          ctx.clearRect(0, 0, w, h);
+          for (let i = 0; i < petals.length; i++) {
+            const p = petals[i];
+            p.y += p.vy;
+            p.x += p.vx + Math.sin(p.a) * 0.25;
+            p.a += p.va;
+            if (p.y > h + 10) { p.y = -10; p.x = Math.random() * w; }
+            if (p.x > w + 10) p.x = -10;
+            if (p.x < -10) p.x = w + 10;
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.a);
+            ctx.fillStyle = p.c;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, p.r, p.r * 0.6, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+          window.requestAnimationFrame(draw);
+        }
+        window.requestAnimationFrame(draw);
+      }
+
+      /* ---------------------------------------------------------
+         5. SETUP & CATEGORY FILTER RENDERING
+         --------------------------------------------------------- */
+      function toggleCategory(catId) {
+        if (state.selectedCategories.has(catId)) {
+          if (state.selectedCategories.size === 1) {
+            showToast('Hãy giữ ít nhất 1 chủ đề nhé! 🃏');
+            return;
+          }
+          state.selectedCategories.delete(catId);
+        } else {
+          state.selectedCategories.add(catId);
+        }
+        playSfx('tick');
+      }
+
+      function renderCategoryGrid(containerId) {
+        const container = document.getElementById(containerId);
+        container.innerHTML = '';
+        Object.keys(CATEGORIES).forEach(function (id) {
+          const cat = CATEGORIES[id];
+          const active = state.selectedCategories.has(id);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'cat-btn btn-press' + (active ? ' active' : '');
+          btn.innerHTML = '<span style="font-size:18px;">' + cat.emoji + '</span>' +
+            '<span class="cat-btn-name">' + cat.name + '</span>' +
+            '<span style="font-size:12px;">' + (active ? '✓' : '') + '</span>';
+          btn.addEventListener('click', function () {
+            toggleCategory(id);
+            renderCategoryGrid(containerId);
+            updateSetupCount();
+          });
+          container.appendChild(btn);
+        });
+      }
+
+      function updateSetupCount() {
+        const base = CARDS.filter(function (c) { return state.selectedCategories.has(c.cat); }).length;
+        const custom = state.customCards.filter(function (c) { return state.selectedCategories.has(c.cat); }).length;
+        const el = document.getElementById('setup-card-count');
+        if (el) el.textContent = (base + custom) + ' thẻ';
+      }
+
+      function renderSetup() {
+        const wrap = document.getElementById('setup-players');
+        wrap.innerHTML = '';
+        state.players.forEach(function (p, idx) {
+          const row = document.createElement('div');
+          row.className = 'player-row';
+
+          const avBtn = document.createElement('button');
+          avBtn.type = 'button';
+          avBtn.className = 'avatar-btn btn-press';
+          avBtn.textContent = p.avatar;
+          avBtn.addEventListener('click', function () {
+            const next = (AVATARS.indexOf(p.avatar) + 1) % AVATARS.length;
+            p.avatar = AVATARS[next];
+            avBtn.textContent = p.avatar;
+            saveState();
+            playSfx('tick');
+          });
+
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.className = 'player-input';
+          input.maxLength = 16;
+          input.value = p.name;
+          input.placeholder = 'Bạn ' + (idx + 1);
+          input.addEventListener('input', function (e) {
+            p.name = e.target.value.trim() || ('Bạn ' + (idx + 1));
+            saveState();
+          });
+
+          row.appendChild(avBtn);
+          row.appendChild(input);
+          wrap.appendChild(row);
+        });
+
+        renderCategoryGrid('setup-categories');
+        updateSetupCount();
+      }
+
+      /* ---------------------------------------------------------
+         6. DECK & 3D CARD LOGIC
+         --------------------------------------------------------- */
+      function shuffle(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = tmp;
+        }
+        return copy;
+      }
+
+      function buildDeck() {
+        const pool = CARDS.concat(state.customCards).filter(function (c) {
+          return state.selectedCategories.has(c.cat);
+        });
+        state.deck = shuffle(pool);
+        updateRemainingUI();
+      }
+
+      function updateRemainingUI() {
+        const count = state.deck.length;
+        document.getElementById('cover-remaining').textContent = 'Còn ' + count + ' thẻ';
+        document.getElementById('card-remain-mini').textContent = 'Còn ' + count + ' thẻ';
+      }
+
+      function hasTargets(card) {
+        if (!card) return false;
+        const s = card.text + ' ' + card.penalty;
+        return s.indexOf('{TARGET}') !== -1 || s.indexOf('{TARGET_1}') !== -1 || s.indexOf('{TARGET_2}') !== -1;
+      }
+
+      function pickTargets(excludeT1) {
+        const names = state.players.map(function (p) { return p.name; });
+        const pool1 = (excludeT1 && names.length > 1) ? names.filter(function (n) { return n !== excludeT1; }) : names;
+        const t1 = pool1[Math.floor(Math.random() * pool1.length)] || names[0];
+        const pool2 = names.filter(function (n) { return n !== t1; });
+        const t2 = pool2[Math.floor(Math.random() * pool2.length)] || t1;
+        return { t1: t1, t2: t2 };
+      }
+
+      function formatTargets(raw, targets, highlight) {
+        const safe = escapeHtml(raw);
+        function wrap(name) {
+          return highlight ? ('<span class="target-chip">' + escapeHtml(name) + '</span>') : escapeHtml(name);
+        }
+        return safe
+          .replace(/\{TARGET\}/g, wrap(targets.t1))
+          .replace(/\{TARGET_1\}/g, wrap(targets.t1))
+          .replace(/\{TARGET_2\}/g, wrap(targets.t2));
+      }
+
+      function renderCardFace(card, targets) {
+        const cat = CATEGORIES[card.cat] || CATEGORIES.tet;
+        const face = document.getElementById('card-content');
+        face.classList.toggle('lixi-theme', card.cat === 'lixi');
+        document.getElementById('card-cat-badge').textContent = cat.emoji + ' ' + cat.name;
+        document.getElementById('card-emoji').textContent = card.emoji || cat.emoji;
+        document.getElementById('card-prompt').innerHTML = formatTargets(card.text, targets, true);
+        document.getElementById('card-penalty').innerHTML = formatTargets(card.penalty, targets, false);
+        document.getElementById('btn-swap-target').classList.toggle('hidden', !hasTargets(card));
+      }
+
+      function drawNewCard() {
+        if (state.deck.length === 0) {
+          buildDeck();
+          showToast('Hết bộ bài — đã tự động xáo lại! 🔀');
+        }
+        const card = state.deck.pop();
+        state.currentCard = card;
+        state.currentTargets = pickTargets(null);
+        updateRemainingUI();
+
+        const inner = document.getElementById('card-inner');
+        if (state.isFlipped) {
+          inner.classList.remove('is-flipped');
+          window.setTimeout(function () {
+            renderCardFace(card, state.currentTargets);
+            inner.classList.add('is-flipped');
+            playSfx(card.cat === 'lixi' ? 'lixi' : 'flip');
+          }, 220);
+        } else {
+          renderCardFace(card, state.currentTargets);
+          inner.classList.add('is-flipped');
+          state.isFlipped = true;
+          playSfx(card.cat === 'lixi' ? 'lixi' : 'flip');
+        }
+      }
+
+      function flipCurrentCard() {
+        if (!state.currentCard) {
+          drawNewCard();
+          return;
+        }
+        state.isFlipped = !state.isFlipped;
+        document.getElementById('card-inner').classList.toggle('is-flipped', state.isFlipped);
+        playSfx('flip');
+      }
+
+      /* ---------------------------------------------------------
+         7. MODALS MANAGEMENT (STRICT display: none WHEN CLOSED)
+         --------------------------------------------------------- */
+      function openModal(id) {
+        document.getElementById(id).classList.add('open');
+        playSfx('tick');
+      }
+
+      function closeModal(id) {
+        document.getElementById(id).classList.remove('open');
+      }
+
+      /* ---------------------------------------------------------
+         8. WHEEL OF FORTUNE (CANVAS)
+         --------------------------------------------------------- */
+      const WHEEL_COLORS = ['#991b1b', '#b58922', '#630a0a', '#7f1d1d', '#c99a2e'];
+
+      function drawWheel() {
+        const canvas = document.getElementById('wheel-canvas');
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        const cx = canvas.width / 2;
+        const cy = canvas.height / 2;
+        const r = cx - 4;
+        const n = state.players.length;
+        const slice = (Math.PI * 2) / n;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (let i = 0; i < n; i++) {
+          const start = state.wheelAngle + i * slice;
+          const end = start + slice;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.arc(cx, cy, r, start, end);
+          ctx.closePath();
+          ctx.fillStyle = WHEEL_COLORS[i % WHEEL_COLORS.length];
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = '#f5d08a';
+          ctx.stroke();
+
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(start + slice / 2);
+          ctx.textAlign = 'right';
+          ctx.fillStyle = '#fcf7ee';
+          ctx.font = 'bold 14px -apple-system, BlinkMacSystemFont, sans-serif';
+          ctx.fillText(state.players[i].avatar + ' ' + state.players[i].name, r - 12, 5);
+          ctx.restore();
+        }
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+        ctx.fillStyle = '#4a0404';
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#f5d08a';
+        ctx.stroke();
+      }
+
+      function spinWheel() {
+        if (state.wheelSpinning) return;
+        state.wheelSpinning = true;
+        state.lastWinnerIdx = -1;
+        document.getElementById('btn-wheel-add-drink').classList.add('hidden');
+        document.getElementById('wheel-result').textContent = 'Đang quay tìm nhân phẩm... ✨';
+
+        const startA = state.wheelAngle;
+        const delta = Math.PI * 2 * (5 + Math.random() * 3) + Math.random() * Math.PI * 2;
+        const duration = 3000;
+        const t0 = performance.now();
+        let prevIdx = -1;
+
+        function step(now) {
+          const p = Math.min((now - t0) / duration, 1);
+          const ease = 1 - Math.pow(1 - p, 3);
+          state.wheelAngle = startA + delta * ease;
+          drawWheel();
+
+          const slice = (Math.PI * 2) / state.players.length;
+          const norm = ((Math.PI * 1.5 - (state.wheelAngle % (Math.PI * 2))) + Math.PI * 2) % (Math.PI * 2);
+          const idx = Math.floor(norm / slice) % state.players.length;
+          if (idx !== prevIdx) {
+            prevIdx = idx;
+            playSfx('tick');
+          }
+
+          if (p < 1) {
+            window.requestAnimationFrame(step);
+          } else {
+            state.wheelSpinning = false;
+            state.lastWinnerIdx = idx;
+            const winner = state.players[idx];
+            document.getElementById('wheel-result').textContent = '🎉 Gọi tên: ' + winner.avatar + ' ' + winner.name + '!';
+            const addBtn = document.getElementById('btn-wheel-add-drink');
+            addBtn.textContent = '🥂 +1 Ly cho ' + winner.name;
+            addBtn.classList.remove('hidden');
+            playSfx('lixi');
+          }
+        }
+        window.requestAnimationFrame(step);
+      }
+
+      /* ---------------------------------------------------------
+         9. SCOREBOARD (AUTO-SORTED + FUN TITLES)
+         --------------------------------------------------------- */
+      function getDrinkTitle(drinks) {
+        if (drinks === 0) return 'Gương Mặt Vàng';
+        if (drinks <= 2) return 'Chiến Thần Nhấp Môi';
+        if (drinks <= 5) return 'Đô Bất Bại';
+        return 'Nữ Hoàng Tiệc Tết 👑';
+      }
+
+      function renderScoreboard() {
+        const list = document.getElementById('scoreboard-list');
+        list.innerHTML = '';
+
+        const sorted = state.players
+          .map(function (p, i) { return { player: p, idx: i }; })
+          .sort(function (a, b) { return b.player.drinks - a.player.drinks; });
+
+        sorted.forEach(function (item) {
+          const p = item.player;
+          const row = document.createElement('div');
+          row.className = 'score-row';
+          row.innerHTML =
+            '<div class="score-left">' +
+              '<div class="score-avatar">' + p.avatar + '</div>' +
+              '<div>' +
+                '<div class="score-name">' + escapeHtml(p.name) + '</div>' +
+                '<div class="score-badge">' + getDrinkTitle(p.drinks) + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="score-ctrl">' +
+              '<button type="button" class="score-btn btn-press btn-minus">−</button>' +
+              '<span class="score-num">' + p.drinks + '</span>' +
+              '<button type="button" class="score-btn btn-press btn-plus">+</button>' +
+            '</div>';
+
+          row.querySelector('.btn-minus').addEventListener('click', function () {
+            if (p.drinks > 0) {
+              p.drinks -= 1;
+              saveState();
+              playSfx('tick');
+              renderScoreboard();
+            }
+          });
+          row.querySelector('.btn-plus').addEventListener('click', function () {
+            p.drinks += 1;
+            saveState();
+            playSfx('lixi');
+            renderScoreboard();
+          });
+          list.appendChild(row);
+        });
+      }
+
+      /* ---------------------------------------------------------
+         10. CUSTOM CARDS LIST
+         --------------------------------------------------------- */
+      function renderCustomList() {
+        const list = document.getElementById('custom-list');
+        document.getElementById('custom-count').textContent = state.customCards.length;
+        list.innerHTML = '';
+
+        if (state.customCards.length === 0) {
+          list.innerHTML = '<div style="font-size:12px; opacity:0.65; text-align:center; padding:6px;">Chưa có thẻ nội bộ nào.</div>';
+          return;
+        }
+
+        state.customCards.forEach(function (c, idx) {
+          const item = document.createElement('div');
+          item.className = 'custom-item';
+          const emoji = CATEGORIES[c.cat] ? CATEGORIES[c.cat].emoji : '✨';
+          item.innerHTML =
+            '<div><strong>' + emoji + '</strong> ' + escapeHtml(c.text) + '</div>' +
+            '<button type="button" class="del-btn btn-press">Xóa</button>';
+          item.querySelector('.del-btn').addEventListener('click', function () {
+            state.customCards.splice(idx, 1);
+            saveState();
+            buildDeck();
+            renderCustomList();
+            showToast('Đã xóa thẻ nội bộ!');
+          });
+          list.appendChild(item);
+        });
+      }
+
+      /* ---------------------------------------------------------
+         11. BOOTSTRAP ON DOMContentLoaded
+         --------------------------------------------------------- */
+      document.addEventListener('DOMContentLoaded', function () {
+        loadState();
+        initPetals();
+        renderSetup();
+        updateMusicUI();
+
+        // Start Party
+        document.getElementById('btn-start-party').addEventListener('click', function () {
+          buildDeck();
+          state.currentCard = null;
+          state.isFlipped = false;
+          document.getElementById('card-inner').classList.remove('is-flipped');
+          document.getElementById('setup-screen').classList.add('hidden');
+          document.getElementById('game-screen').classList.remove('hidden');
+          if (!state.musicPlaying) startMusic();
+        });
+
+        // Back to Setup
+        document.getElementById('btn-back-setup').addEventListener('click', function () {
+          document.getElementById('game-screen').classList.add('hidden');
+          document.getElementById('setup-screen').classList.remove('hidden');
+          renderSetup();
+          playSfx('tick');
+        });
+
+        // Music Controls
+        document.getElementById('btn-music-toggle').addEventListener('click', function () {
+          if (state.musicPlaying) {
+            stopMusic();
+            showToast('Đã tắt nhạc Tết 🔇');
+          } else {
+            startMusic();
+            showToast('Đang phát: ' + TRACKS[state.trackIndex].name + ' 🎵');
+          }
+        });
+
+        document.getElementById('btn-music-switch').addEventListener('click', function () {
+          state.trackIndex = (state.trackIndex + 1) % TRACKS.length;
+          musicStep = 0;
+          startMusic();
+          showToast('Đã chuyển sang: ' + TRACKS[state.trackIndex].name + ' 🏮');
+        });
+
+        // Card Interactions
+        document.getElementById('card-scene').addEventListener('click', function () {
+          if (!state.currentCard) {
+            drawNewCard();
+          } else {
+            flipCurrentCard();
+          }
+        });
+        document.getElementById('btn-flip-card').addEventListener('click', flipCurrentCard);
+        document.getElementById('btn-next-card').addEventListener('click', drawNewCard);
+
+        // Swap Target Name (stopPropagation so it never flips the card)
+        document.getElementById('btn-swap-target').addEventListener('click', function (e) {
+          e.stopPropagation();
+          if (!state.currentCard || !hasTargets(state.currentCard)) return;
+          state.currentTargets = pickTargets(state.currentTargets.t1);
+          renderCardFace(state.currentCard, state.currentTargets);
+          playSfx('tick');
+        });
+
+        // Open Modals
+        document.getElementById('btn-open-filter').addEventListener('click', function () {
+          renderCategoryGrid('modal-filter-list');
+          openModal('modal-filter');
+        });
+        document.getElementById('btn-apply-filter').addEventListener('click', function () {
+          buildDeck();
+          closeModal('modal-filter');
+          showToast('Đã cập nhật bộ bài theo chủ đề! 🃏');
+        });
+
+        document.getElementById('btn-open-wheel').addEventListener('click', function () {
+          drawWheel();
+          openModal('modal-wheel');
+        });
+        document.getElementById('btn-spin-wheel').addEventListener('click', spinWheel);
+        document.getElementById('btn-wheel-add-drink').addEventListener('click', function () {
+          if (state.lastWinnerIdx < 0) return;
+          const winner = state.players[state.lastWinnerIdx];
+          winner.drinks += 1;
+          saveState();
+          playSfx('lixi');
+          showToast('Đã cộng +1 ly cho ' + winner.name + ' (' + winner.drinks + ' ly) 🥂');
+        });
+
+        document.getElementById('btn-open-score').addEventListener('click', function () {
+          renderScoreboard();
+          openModal('modal-score');
+        });
+        document.getElementById('btn-reset-scores').addEventListener('click', function () {
+          state.players.forEach(function (p) { p.drinks = 0; });
+          saveState();
+          renderScoreboard();
+          showToast('Đã đặt lại tất cả về 0 ly! ✨');
+        });
+
+        document.getElementById('btn-open-custom').addEventListener('click', function () {
+          renderCustomList();
+          openModal('modal-custom');
+        });
+
+        // Insert {TARGET} helper
+        document.getElementById('btn-insert-target').addEventListener('click', function () {
+          const ta = document.getElementById('custom-text');
+          const start = ta.selectionStart || ta.value.length;
+          const end = ta.selectionEnd || ta.value.length;
+          ta.value = ta.value.slice(0, start) + '{TARGET}' + ta.value.slice(end);
+          ta.focus();
+          ta.selectionStart = ta.selectionEnd = start + 8;
+        });
+
+        // Save Custom Card
+        document.getElementById('custom-form').addEventListener('submit', function (e) {
+          e.preventDefault();
+          const cat = document.getElementById('custom-cat').value;
+          const text = document.getElementById('custom-text').value.trim();
+          const penalty = document.getElementById('custom-penalty').value.trim() || 'Trả lời thật lòng hoặc uống 1 ly 🥂';
+          if (!text) return;
+
+          const newCard = {
+            cat: cat,
+            emoji: CATEGORIES[cat] ? CATEGORIES[cat].emoji : '✨',
+            text: text,
+            penalty: penalty,
+          };
+          state.customCards.push(newCard);
+          saveState();
+
+          if (state.selectedCategories.has(cat)) {
+            const idx = Math.floor(Math.random() * (state.deck.length + 1));
+            state.deck.splice(idx, 0, newCard);
+            updateRemainingUI();
+          }
+
+          document.getElementById('custom-text').value = '';
+          renderCustomList();
+          playSfx('lixi');
+          showToast('Đã thêm thẻ nội bộ vào bộ bài! ✨');
+        });
+
+        // Close Modals (X button or clicking backdrop)
+        document.querySelectorAll('.modal-close').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            closeModal(btn.getAttribute('data-close'));
+          });
+        });
+        document.querySelectorAll('.modal-overlay').forEach(function (overlay) {
+          overlay.addEventListener('click', function (e) {
+            if (e.target === overlay) closeModal(overlay.id);
+          });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
